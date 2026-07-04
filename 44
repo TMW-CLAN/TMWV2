@@ -1,0 +1,1868 @@
+local Config = {
+    main_color = Color3.fromRGB(41, 74, 122),
+    min_size = Vector2.new(450, 450),
+    toggle_key = Enum.KeyCode.RightShift,
+    can_resize = true,
+}
+
+local function getGui()
+    if syn and syn.protect_gui then
+        local gui = Instance.new("ScreenGui")
+        syn.protect_gui(gui)
+        gui.Parent = game:GetService("CoreGui")
+        return gui
+    elseif gethui then
+        local gui = Instance.new("ScreenGui")
+        gui.Parent = gethui()
+        return gui
+    else
+        local ok, result = pcall(function()
+            local gui = Instance.new("ScreenGui")
+            gui.Parent = game:GetService("CoreGui")
+            return gui
+        end)
+        if ok then return result end
+        local gui = Instance.new("ScreenGui")
+        gui.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+        return gui
+    end
+end
+
+do
+    local existing = game:GetService("CoreGui"):FindFirstChild("imgui") or (gethui and gethui():FindFirstChild("imgui"))
+    if existing then existing:Destroy() end
+end
+
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Mouse = LocalPlayer:GetMouse()
+
+local ScreenGui = getGui()
+ScreenGui.Name = "imgui"
+
+local WindowsContainer = Instance.new("Frame")
+WindowsContainer.Name = "Windows"
+WindowsContainer.Parent = ScreenGui
+WindowsContainer.BackgroundColor3 = Color3.new(1,1,1)
+WindowsContainer.BackgroundTransparency = 1
+WindowsContainer.Position = UDim2.new(0, 20, 0, 20)
+WindowsContainer.Size = UDim2.new(1, 20, 1, -20)
+
+script.Parent = ScreenGui
+
+local Prefabs = Instance.new("Frame")
+Prefabs.Name = "Prefabs"
+Prefabs.Parent = ScreenGui
+Prefabs.BackgroundColor3 = Color3.new(1,1,1)
+Prefabs.Size = UDim2.new(0, 100, 0, 100)
+Prefabs.Visible = false
+
+local LabelPrefab = Instance.new("TextLabel")
+LabelPrefab.Name = "Label"
+LabelPrefab.Parent = Prefabs
+LabelPrefab.BackgroundColor3 = Color3.new(1,1,1)
+LabelPrefab.BackgroundTransparency = 1
+LabelPrefab.Size = UDim2.new(0, 200, 0, 20)
+LabelPrefab.Font = Enum.Font.FredokaOne
+LabelPrefab.Text = "Hello, world 123"
+LabelPrefab.TextColor3 = Color3.new(1,1,1)
+LabelPrefab.TextSize = 16
+LabelPrefab.TextXAlignment = Enum.TextXAlignment.Left
+
+local WindowPrefab = Instance.new("ImageLabel")
+WindowPrefab.Name = "Window"
+WindowPrefab.Parent = Prefabs
+WindowPrefab.Active = true
+WindowPrefab.BackgroundColor3 = Color3.new(1,1,1)
+WindowPrefab.BackgroundTransparency = 1
+WindowPrefab.ClipsDescendants = true
+WindowPrefab.Position = UDim2.new(0, 20, 0, 20)
+WindowPrefab.Selectable = true
+WindowPrefab.Size = UDim2.new(0, 200, 0, 200)
+WindowPrefab.Image = "rbxassetid://2851926732"
+WindowPrefab.ImageColor3 = Color3.new(0.0823529,0.0862745,0.0901961)
+WindowPrefab.ScaleType = Enum.ScaleType.Slice
+WindowPrefab.SliceCenter = Rect.new(12,12,12,12)
+
+local ResizerPrefab = Instance.new("Frame")
+ResizerPrefab.Name = "Resizer"
+ResizerPrefab.Parent = WindowPrefab
+ResizerPrefab.Active = true
+ResizerPrefab.BackgroundColor3 = Color3.new(1,1,1)
+ResizerPrefab.BackgroundTransparency = 1
+ResizerPrefab.BorderSizePixel = 0
+ResizerPrefab.Position = UDim2.new(1, -20, 1, -20)
+ResizerPrefab.Size = UDim2.new(0, 20, 0, 20)
+
+local BarPrefab = Instance.new("Frame")
+BarPrefab.Name = "Bar"
+BarPrefab.Parent = WindowPrefab
+BarPrefab.BackgroundColor3 = Color3.new(0.160784,0.290196,0.478431)
+BarPrefab.BorderSizePixel = 0
+BarPrefab.Position = UDim2.new(0, 0, 0, 5)
+BarPrefab.Size = UDim2.new(1, 0, 0, 15)
+
+local ToggleButtonPrefab = Instance.new("ImageButton")
+ToggleButtonPrefab.Name = "Toggle"
+ToggleButtonPrefab.Parent = BarPrefab
+ToggleButtonPrefab.BackgroundColor3 = Color3.new(1,1,1)
+ToggleButtonPrefab.BackgroundTransparency = 1
+ToggleButtonPrefab.Position = UDim2.new(0, 5, 0, -2)
+ToggleButtonPrefab.Rotation = 0
+ToggleButtonPrefab.Size = UDim2.new(0, 20, 0, 20)
+ToggleButtonPrefab.ZIndex = 2
+ToggleButtonPrefab.Image = "https://www.roblox.com/Thumbs/Asset.ashx?width=420&height=420&assetId=115359628302999"
+
+local BarBasePrefab = Instance.new("ImageLabel")
+BarBasePrefab.Name = "Base"
+BarBasePrefab.Parent = BarPrefab
+BarBasePrefab.BackgroundColor3 = Color3.new(0.160784,0.290196,0.478431)
+BarBasePrefab.BorderSizePixel = 0
+BarBasePrefab.Position = UDim2.new(0, 0, 0.8, 0)
+BarBasePrefab.Size = UDim2.new(1, 0, 0, 10)
+BarBasePrefab.Image = "rbxassetid://2851926732"
+BarBasePrefab.ImageColor3 = Color3.new(0.160784,0.290196,0.478431)
+BarBasePrefab.ScaleType = Enum.ScaleType.Slice
+BarBasePrefab.SliceCenter = Rect.new(12,12,12,12)
+
+local BarTopPrefab = Instance.new("ImageLabel")
+BarTopPrefab.Name = "Top"
+BarTopPrefab.Parent = BarPrefab
+BarTopPrefab.BackgroundColor3 = Color3.new(1,1,1)
+BarTopPrefab.BackgroundTransparency = 1
+BarTopPrefab.Position = UDim2.new(0, 0, 0, -5)
+BarTopPrefab.Size = UDim2.new(1, 0, 0, 10)
+BarTopPrefab.Image = "rbxassetid://2851926732"
+BarTopPrefab.ImageColor3 = Color3.new(0.160784,0.290196,0.478431)
+BarTopPrefab.ScaleType = Enum.ScaleType.Slice
+BarTopPrefab.SliceCenter = Rect.new(12,12,12,12)
+
+local TabsContainerPrefab = Instance.new("Frame")
+TabsContainerPrefab.Name = "Tabs"
+TabsContainerPrefab.Parent = WindowPrefab
+TabsContainerPrefab.BackgroundColor3 = Color3.new(1,1,1)
+TabsContainerPrefab.BackgroundTransparency = 1
+TabsContainerPrefab.ClipsDescendants = true
+TabsContainerPrefab.Position = UDim2.new(0, 15, 0, 60)
+TabsContainerPrefab.Size = UDim2.new(1, -30, 1, -60)
+
+local TitlePrefab = Instance.new("TextLabel")
+TitlePrefab.Name = "Title"
+TitlePrefab.Parent = WindowPrefab
+TitlePrefab.BackgroundColor3 = Color3.new(1,1,1)
+TitlePrefab.BackgroundTransparency = 1
+TitlePrefab.Position = UDim2.new(0, 30, 0, 3)
+TitlePrefab.Size = UDim2.new(0, 200, 0, 20)
+TitlePrefab.Font = Enum.Font.FredokaOne
+TitlePrefab.Text = "Gamer Time"
+TitlePrefab.TextColor3 = Color3.new(1,1,1)
+TitlePrefab.TextSize = 16
+TitlePrefab.TextXAlignment = Enum.TextXAlignment.Left
+
+local TabSelectionPrefab = Instance.new("ImageLabel")
+TabSelectionPrefab.Name = "TabSelection"
+TabSelectionPrefab.Parent = WindowPrefab
+TabSelectionPrefab.BackgroundColor3 = Color3.new(1,1,1)
+TabSelectionPrefab.BackgroundTransparency = 1
+TabSelectionPrefab.Position = UDim2.new(0, 15, 0, 30)
+TabSelectionPrefab.Size = UDim2.new(1, -30, 0, 25)
+TabSelectionPrefab.Visible = false
+TabSelectionPrefab.Image = "rbxassetid://2851929490"
+TabSelectionPrefab.ImageColor3 = Color3.new(0.145098,0.14902,0.156863)
+TabSelectionPrefab.ScaleType = Enum.ScaleType.Slice
+TabSelectionPrefab.SliceCenter = Rect.new(4,4,4,4)
+
+local TabScrollingPrefab = Instance.new("ScrollingFrame")
+TabScrollingPrefab.Name = "TabScrolling"
+TabScrollingPrefab.Parent = TabSelectionPrefab
+TabScrollingPrefab.BackgroundTransparency = 1
+TabScrollingPrefab.BorderSizePixel = 0
+TabScrollingPrefab.Size = UDim2.new(1, 0, 1, 0)
+TabScrollingPrefab.CanvasSize = UDim2.new(0, 0, 1, 0)
+TabScrollingPrefab.ScrollBarThickness = 0
+TabScrollingPrefab.ScrollingDirection = Enum.ScrollingDirection.X
+
+local TabButtonsPrefab = Instance.new("Frame")
+TabButtonsPrefab.Name = "TabButtons"
+TabButtonsPrefab.Parent = TabScrollingPrefab
+TabButtonsPrefab.BackgroundColor3 = Color3.new(1,1,1)
+TabButtonsPrefab.BackgroundTransparency = 1
+TabButtonsPrefab.Size = UDim2.new(0, 0, 1, 0)
+TabButtonsPrefab.ClipsDescendants = true
+
+local TabButtonsLayout = Instance.new("UIListLayout")
+TabButtonsLayout.Parent = TabButtonsPrefab
+TabButtonsLayout.FillDirection = Enum.FillDirection.Horizontal
+TabButtonsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+TabButtonsLayout.Padding = UDim.new(0, 2)
+
+local TabSelectionLine = Instance.new("Frame")
+TabSelectionLine.Parent = TabSelectionPrefab
+TabSelectionLine.BackgroundColor3 = Color3.new(0.12549,0.227451,0.372549)
+TabSelectionLine.BorderColor3 = Color3.new(0.105882,0.164706,0.207843)
+TabSelectionLine.BorderSizePixel = 0
+TabSelectionLine.Position = UDim2.new(0, 0, 1, 0)
+TabSelectionLine.Size = UDim2.new(1, 0, 0, 2)
+
+local TabContentPrefab = Instance.new("Frame")
+TabContentPrefab.Name = "Tab"
+TabContentPrefab.Parent = Prefabs
+TabContentPrefab.BackgroundColor3 = Color3.new(1,1,1)
+TabContentPrefab.BackgroundTransparency = 1
+TabContentPrefab.Size = UDim2.new(1, 0, 1, 0)
+TabContentPrefab.Visible = false
+
+local TabContentLayout = Instance.new("UIListLayout")
+TabContentLayout.Parent = TabContentPrefab
+TabContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+TabContentLayout.Padding = UDim.new(0, 5)
+
+local TextBoxPrefab = Instance.new("TextBox")
+TextBoxPrefab.Parent = Prefabs
+TextBoxPrefab.BackgroundColor3 = Color3.new(1,1,1)
+TextBoxPrefab.BackgroundTransparency = 1
+TextBoxPrefab.BorderSizePixel = 0
+TextBoxPrefab.Size = UDim2.new(1, 0, 0, 20)
+TextBoxPrefab.ZIndex = 2
+TextBoxPrefab.Font = Enum.Font.FredokaOne
+TextBoxPrefab.PlaceholderColor3 = Color3.new(0.698039,0.698039,0.698039)
+TextBoxPrefab.PlaceholderText = "Input Text"
+TextBoxPrefab.Text = ""
+TextBoxPrefab.TextColor3 = Color3.new(0.784314,0.784314,0.784314)
+TextBoxPrefab.TextSize = 14
+
+local TextBoxRoundify = Instance.new("ImageLabel")
+TextBoxRoundify.Name = "TextBox_Roundify_4px"
+TextBoxRoundify.Parent = TextBoxPrefab
+TextBoxRoundify.BackgroundColor3 = Color3.new(1,1,1)
+TextBoxRoundify.BackgroundTransparency = 1
+TextBoxRoundify.Size = UDim2.new(1, 0, 1, 0)
+TextBoxRoundify.Image = "rbxassetid://2851929490"
+TextBoxRoundify.ImageColor3 = Color3.new(0.203922,0.207843,0.219608)
+TextBoxRoundify.ScaleType = Enum.ScaleType.Slice
+TextBoxRoundify.SliceCenter = Rect.new(4,4,4,4)
+
+local SliderPrefab = Instance.new("ImageLabel")
+SliderPrefab.Name = "Slider"
+SliderPrefab.Parent = Prefabs
+SliderPrefab.BackgroundColor3 = Color3.new(1,1,1)
+SliderPrefab.BackgroundTransparency = 1
+SliderPrefab.Position = UDim2.new(0, 0, 0.178571433, 0)
+SliderPrefab.Size = UDim2.new(1, 0, 0, 20)
+SliderPrefab.Image = "rbxassetid://2851929490"
+SliderPrefab.ImageColor3 = Color3.new(0.145098,0.14902,0.156863)
+SliderPrefab.ScaleType = Enum.ScaleType.Slice
+SliderPrefab.SliceCenter = Rect.new(4,4,4,4)
+
+local SliderTitle = Instance.new("TextLabel")
+SliderTitle.Name = "Title"
+SliderTitle.Parent = SliderPrefab
+SliderTitle.BackgroundColor3 = Color3.new(1,1,1)
+SliderTitle.BackgroundTransparency = 1
+SliderTitle.Position = UDim2.new(0.5, 0, 0.5, -10)
+SliderTitle.Size = UDim2.new(0, 0, 0, 20)
+SliderTitle.ZIndex = 2
+SliderTitle.Font = Enum.Font.FredokaOne
+SliderTitle.Text = "Slider"
+SliderTitle.TextColor3 = Color3.new(0.784314,0.784314,0.784314)
+SliderTitle.TextSize = 14
+
+local SliderIndicator = Instance.new("ImageLabel")
+SliderIndicator.Name = "Indicator"
+SliderIndicator.Parent = SliderPrefab
+SliderIndicator.BackgroundColor3 = Color3.new(1,1,1)
+SliderIndicator.BackgroundTransparency = 1
+SliderIndicator.Size = UDim2.new(0, 0, 0, 20)
+SliderIndicator.Image = "rbxassetid://2851929490"
+SliderIndicator.ImageColor3 = Color3.new(0.254902,0.262745,0.278431)
+SliderIndicator.ScaleType = Enum.ScaleType.Slice
+SliderIndicator.SliceCenter = Rect.new(4,4,4,4)
+
+local SliderValue = Instance.new("TextLabel")
+SliderValue.Name = "Value"
+SliderValue.Parent = SliderPrefab
+SliderValue.BackgroundColor3 = Color3.new(1,1,1)
+SliderValue.BackgroundTransparency = 1
+SliderValue.Position = UDim2.new(1, -55, 0.5, -10)
+SliderValue.Size = UDim2.new(0, 50, 0, 20)
+SliderValue.Font = Enum.Font.FredokaOne
+SliderValue.Text = "0%"
+SliderValue.TextColor3 = Color3.new(0.784314,0.784314,0.784314)
+SliderValue.TextSize = 14
+
+local SliderBracketR = Instance.new("TextLabel")
+SliderBracketR.Parent = SliderPrefab
+SliderBracketR.BackgroundColor3 = Color3.new(1,1,1)
+SliderBracketR.BackgroundTransparency = 1
+SliderBracketR.Position = UDim2.new(1, -20, -0.75, 0)
+SliderBracketR.Size = UDim2.new(0, 26, 0, 50)
+SliderBracketR.Font = Enum.Font.FredokaOne
+SliderBracketR.Text = "]"
+SliderBracketR.TextColor3 = Color3.new(0.627451,0.627451,0.627451)
+SliderBracketR.TextSize = 14
+
+local SliderBracketL = Instance.new("TextLabel")
+SliderBracketL.Parent = SliderPrefab
+SliderBracketL.BackgroundColor3 = Color3.new(1,1,1)
+SliderBracketL.BackgroundTransparency = 1
+SliderBracketL.Position = UDim2.new(1, -65, -0.75, 0)
+SliderBracketL.Size = UDim2.new(0, 26, 0, 50)
+SliderBracketL.Font = Enum.Font.FredokaOne
+SliderBracketL.Text = "["
+SliderBracketL.TextColor3 = Color3.new(0.627451,0.627451,0.627451)
+SliderBracketL.TextSize = 14
+
+local CirclePrefab = Instance.new("ImageLabel")
+CirclePrefab.Name = "Circle"
+CirclePrefab.Parent = Prefabs
+CirclePrefab.BackgroundColor3 = Color3.new(1,1,1)
+CirclePrefab.BackgroundTransparency = 1
+CirclePrefab.Image = "rbxassetid://266543268"
+CirclePrefab.ImageTransparency = 0.5
+
+local DropdownPrefab = Instance.new("TextButton")
+DropdownPrefab.Name = "Dropdown"
+DropdownPrefab.Parent = Prefabs
+DropdownPrefab.BackgroundColor3 = Color3.new(1,1,1)
+DropdownPrefab.BackgroundTransparency = 1
+DropdownPrefab.BorderSizePixel = 0
+DropdownPrefab.Position = UDim2.new(-0.055555556, 0, 0.0833333284, 0)
+DropdownPrefab.Size = UDim2.new(0, 200, 0, 20)
+DropdownPrefab.ZIndex = 2
+DropdownPrefab.Font = Enum.Font.FredokaOne
+DropdownPrefab.Text = "      Dropdown"
+DropdownPrefab.TextColor3 = Color3.new(0.784314,0.784314,0.784314)
+DropdownPrefab.TextSize = 14
+DropdownPrefab.TextXAlignment = Enum.TextXAlignment.Left
+
+local DropdownIndicator = Instance.new("ImageLabel")
+DropdownIndicator.Name = "Indicator"
+DropdownIndicator.Parent = DropdownPrefab
+DropdownIndicator.BackgroundColor3 = Color3.new(1,1,1)
+DropdownIndicator.BackgroundTransparency = 1
+DropdownIndicator.Position = UDim2.new(0.899999976, -10, 0.100000001, 0)
+DropdownIndicator.Rotation = -90
+DropdownIndicator.Size = UDim2.new(0, 15, 0, 15)
+DropdownIndicator.ZIndex = 2
+DropdownIndicator.Image = "https://www.roblox.com/Thumbs/Asset.ashx?width=420&height=420&assetId=4744658743"
+
+local DropdownBox = Instance.new("ImageButton")
+DropdownBox.Name = "Box"
+DropdownBox.Parent = DropdownPrefab
+DropdownBox.BackgroundColor3 = Color3.new(1,1,1)
+DropdownBox.BackgroundTransparency = 1
+DropdownBox.Position = UDim2.new(0, 0, 0, 25)
+DropdownBox.Size = UDim2.new(1, 0, 0, 150)
+DropdownBox.ZIndex = 3
+DropdownBox.Image = "rbxassetid://2851929490"
+DropdownBox.ImageColor3 = Color3.new(0.129412,0.133333,0.141176)
+DropdownBox.ScaleType = Enum.ScaleType.Slice
+DropdownBox.SliceCenter = Rect.new(4,4,4,4)
+
+local DropdownObjects = Instance.new("ScrollingFrame")
+DropdownObjects.Name = "Objects"
+DropdownObjects.Parent = DropdownBox
+DropdownObjects.BackgroundColor3 = Color3.new(1,1,1)
+DropdownObjects.BackgroundTransparency = 1
+DropdownObjects.BorderSizePixel = 0
+DropdownObjects.Size = UDim2.new(1, 0, 1, 0)
+DropdownObjects.ZIndex = 3
+DropdownObjects.CanvasSize = UDim2.new(0, 0, 0, 0)
+DropdownObjects.ScrollBarThickness = 4
+DropdownObjects.ScrollBarImageColor3 = Color3.fromRGB(0,0,255)
+
+local DropdownObjectsLayout = Instance.new("UIListLayout")
+DropdownObjectsLayout.Parent = DropdownObjects
+DropdownObjectsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+local DropdownRoundify = Instance.new("ImageLabel")
+DropdownRoundify.Name = "TextButton_Roundify_4px"
+DropdownRoundify.Parent = DropdownPrefab
+DropdownRoundify.BackgroundColor3 = Color3.new(1,1,1)
+DropdownRoundify.BackgroundTransparency = 1
+DropdownRoundify.Size = UDim2.new(1, 0, 1, 0)
+DropdownRoundify.Image = "rbxassetid://2851929490"
+DropdownRoundify.ImageColor3 = Color3.new(0.203922,0.207843,0.219608)
+DropdownRoundify.ScaleType = Enum.ScaleType.Slice
+DropdownRoundify.SliceCenter = Rect.new(4,4,4,4)
+
+local TabButtonPrefab = Instance.new("TextButton")
+TabButtonPrefab.Name = "TabButton"
+TabButtonPrefab.Parent = Prefabs
+TabButtonPrefab.BackgroundColor3 = Color3.new(0.160784,0.290196,0.478431)
+TabButtonPrefab.BackgroundTransparency = 1
+TabButtonPrefab.BorderSizePixel = 0
+TabButtonPrefab.Position = UDim2.new(0.185185179, 0, 0, 0)
+TabButtonPrefab.Size = UDim2.new(0, 71, 0, 20)
+TabButtonPrefab.ZIndex = 2
+TabButtonPrefab.Font = Enum.Font.FredokaOne
+TabButtonPrefab.Text = "Test tab"
+TabButtonPrefab.TextColor3 = Color3.new(0.784314,0.784314,0.784314)
+TabButtonPrefab.TextSize = 14
+
+local TabButtonRoundify = Instance.new("ImageLabel")
+TabButtonRoundify.Name = "TextButton_Roundify_4px"
+TabButtonRoundify.Parent = TabButtonPrefab
+TabButtonRoundify.BackgroundColor3 = Color3.new(1,1,1)
+TabButtonRoundify.BackgroundTransparency = 1
+TabButtonRoundify.Size = UDim2.new(1, 0, 1, 0)
+TabButtonRoundify.Image = "rbxassetid://2851929490"
+TabButtonRoundify.ImageColor3 = Color3.new(0.203922,0.207843,0.219608)
+TabButtonRoundify.ScaleType = Enum.ScaleType.Slice
+TabButtonRoundify.SliceCenter = Rect.new(4,4,4,4)
+
+local FolderPrefab = Instance.new("ImageLabel")
+FolderPrefab.Name = "Folder"
+FolderPrefab.Parent = Prefabs
+FolderPrefab.BackgroundColor3 = Color3.new(1,1,1)
+FolderPrefab.BackgroundTransparency = 1
+FolderPrefab.Position = UDim2.new(0, 0, 0, 50)
+FolderPrefab.Size = UDim2.new(1, 0, 0, 20)
+FolderPrefab.Image = "rbxassetid://2851929490"
+FolderPrefab.ImageColor3 = Color3.new(0.0823529,0.0862745,0.0901961)
+FolderPrefab.ScaleType = Enum.ScaleType.Slice
+FolderPrefab.SliceCenter = Rect.new(4,4,4,4)
+
+local FolderButton = Instance.new("TextButton")
+FolderButton.Name = "Button"
+FolderButton.Parent = FolderPrefab
+FolderButton.BackgroundColor3 = Color3.new(0.160784,0.290196,0.478431)
+FolderButton.BackgroundTransparency = 1
+FolderButton.BorderSizePixel = 0
+FolderButton.Size = UDim2.new(1, 0, 0, 20)
+FolderButton.ZIndex = 2
+FolderButton.Font = Enum.Font.FredokaOne
+FolderButton.Text = "      Folder"
+FolderButton.TextColor3 = Color3.new(1,1,1)
+FolderButton.TextSize = 14
+FolderButton.TextXAlignment = Enum.TextXAlignment.Left
+
+local FolderButtonRoundify = Instance.new("ImageLabel")
+FolderButtonRoundify.Name = "TextButton_Roundify_4px"
+FolderButtonRoundify.Parent = FolderButton
+FolderButtonRoundify.BackgroundColor3 = Color3.new(1,1,1)
+FolderButtonRoundify.BackgroundTransparency = 1
+FolderButtonRoundify.Size = UDim2.new(1, 0, 1, 0)
+FolderButtonRoundify.Image = "rbxassetid://2851929490"
+FolderButtonRoundify.ImageColor3 = Color3.new(0.160784,0.290196,0.478431)
+FolderButtonRoundify.ScaleType = Enum.ScaleType.Slice
+FolderButtonRoundify.SliceCenter = Rect.new(4,4,4,4)
+
+local FolderToggle = Instance.new("ImageLabel")
+FolderToggle.Name = "Toggle"
+FolderToggle.Parent = FolderButton
+FolderToggle.BackgroundColor3 = Color3.new(1,1,1)
+FolderToggle.BackgroundTransparency = 1
+FolderToggle.Position = UDim2.new(0, 5, 0, 0)
+FolderToggle.Size = UDim2.new(0, 20, 0, 20)
+FolderToggle.Image = "https://www.roblox.com/Thumbs/Asset.ashx?width=420&height=420&assetId=4731371541"
+
+local FolderObjects = Instance.new("Frame")
+FolderObjects.Name = "Objects"
+FolderObjects.Parent = FolderPrefab
+FolderObjects.BackgroundColor3 = Color3.new(1,1,1)
+FolderObjects.BackgroundTransparency = 1
+FolderObjects.Position = UDim2.new(0, 10, 0, 25)
+FolderObjects.Size = UDim2.new(1, -10, 1, -25)
+FolderObjects.Visible = false
+
+local FolderObjectsLayout = Instance.new("UIListLayout")
+FolderObjectsLayout.Parent = FolderObjects
+FolderObjectsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+FolderObjectsLayout.Padding = UDim.new(0, 5)
+
+local HorizontalAlignmentPrefab = Instance.new("Frame")
+HorizontalAlignmentPrefab.Name = "HorizontalAlignment"
+HorizontalAlignmentPrefab.Parent = Prefabs
+HorizontalAlignmentPrefab.BackgroundColor3 = Color3.new(1,1,1)
+HorizontalAlignmentPrefab.BackgroundTransparency = 1
+HorizontalAlignmentPrefab.Size = UDim2.new(1, 0, 0, 20)
+
+local HorizontalAlignmentLayout = Instance.new("UIListLayout")
+HorizontalAlignmentLayout.Parent = HorizontalAlignmentPrefab
+HorizontalAlignmentLayout.FillDirection = Enum.FillDirection.Horizontal
+HorizontalAlignmentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+HorizontalAlignmentLayout.Padding = UDim.new(0, 5)
+
+local ConsolePrefab = Instance.new("ImageLabel")
+ConsolePrefab.Name = "Console"
+ConsolePrefab.Parent = Prefabs
+ConsolePrefab.BackgroundColor3 = Color3.new(1,1,1)
+ConsolePrefab.BackgroundTransparency = 1
+ConsolePrefab.Size = UDim2.new(1, 0, 0, 200)
+ConsolePrefab.Image = "rbxassetid://2851928141"
+ConsolePrefab.ImageColor3 = Color3.new(0.129412,0.133333,0.141176)
+ConsolePrefab.ScaleType = Enum.ScaleType.Slice
+ConsolePrefab.SliceCenter = Rect.new(8,8,8,8)
+
+local ColorPickerPrefab = Instance.new("ImageLabel")
+ColorPickerPrefab.Name = "ColorPicker"
+ColorPickerPrefab.Parent = Prefabs
+ColorPickerPrefab.BackgroundColor3 = Color3.new(1,1,1)
+ColorPickerPrefab.BackgroundTransparency = 1
+ColorPickerPrefab.Size = UDim2.new(0, 180, 0, 110)
+ColorPickerPrefab.Image = "rbxassetid://2851929490"
+ColorPickerPrefab.ImageColor3 = Color3.new(0.203922,0.207843,0.219608)
+ColorPickerPrefab.ScaleType = Enum.ScaleType.Slice
+ColorPickerPrefab.SliceCenter = Rect.new(4,4,4,4)
+
+local Palette = Instance.new("ImageLabel")
+Palette.Name = "Palette"
+Palette.Parent = ColorPickerPrefab
+Palette.BackgroundColor3 = Color3.new(1,1,1)
+Palette.BackgroundTransparency = 1
+Palette.Position = UDim2.new(0.05, 0, 0.05, 0)
+Palette.Size = UDim2.new(0, 100, 0, 100)
+Palette.Image = "rbxassetid://698052001"
+Palette.ScaleType = Enum.ScaleType.Slice
+Palette.SliceCenter = Rect.new(4,4,4,4)
+
+local PaletteIndicator = Instance.new("ImageLabel")
+PaletteIndicator.Name = "Indicator"
+PaletteIndicator.Parent = Palette
+PaletteIndicator.BackgroundColor3 = Color3.new(1,1,1)
+PaletteIndicator.BackgroundTransparency = 1
+PaletteIndicator.Size = UDim2.new(0, 5, 0, 5)
+PaletteIndicator.ZIndex = 2
+PaletteIndicator.Image = "rbxassetid://2851926732"
+PaletteIndicator.ImageColor3 = Color3.new(0,0,0)
+PaletteIndicator.ScaleType = Enum.ScaleType.Slice
+PaletteIndicator.SliceCenter = Rect.new(12,12,12,12)
+
+local ColorSample = Instance.new("ImageLabel")
+ColorSample.Name = "Sample"
+ColorSample.Parent = ColorPickerPrefab
+ColorSample.BackgroundColor3 = Color3.new(1,1,1)
+ColorSample.BackgroundTransparency = 1
+ColorSample.Position = UDim2.new(0.8, 0, 0.05, 0)
+ColorSample.Size = UDim2.new(0, 25, 0, 25)
+ColorSample.Image = "rbxassetid://2851929490"
+ColorSample.ScaleType = Enum.ScaleType.Slice
+ColorSample.SliceCenter = Rect.new(4,4,4,4)
+
+local SaturationBar = Instance.new("ImageLabel")
+SaturationBar.Name = "Saturation"
+SaturationBar.Parent = ColorPickerPrefab
+SaturationBar.BackgroundColor3 = Color3.new(1,1,1)
+SaturationBar.Position = UDim2.new(0.65, 0, 0.05, 0)
+SaturationBar.Size = UDim2.new(0, 15, 0, 100)
+SaturationBar.Image = "rbxassetid://3641079629"
+
+local SaturationIndicator = Instance.new("Frame")
+SaturationIndicator.Name = "Indicator"
+SaturationIndicator.Parent = SaturationBar
+SaturationIndicator.BackgroundColor3 = Color3.new(1,1,1)
+SaturationIndicator.BorderSizePixel = 0
+SaturationIndicator.Size = UDim2.new(0, 20, 0, 2)
+SaturationIndicator.ZIndex = 2
+
+local SwitchPrefab = Instance.new("TextButton")
+SwitchPrefab.Name = "Switch"
+SwitchPrefab.Parent = Prefabs
+SwitchPrefab.BackgroundColor3 = Color3.new(1,1,1)
+SwitchPrefab.BackgroundTransparency = 1
+SwitchPrefab.BorderSizePixel = 0
+SwitchPrefab.Position = UDim2.new(0.229411766, 0, 0.20714286, 0)
+SwitchPrefab.Size = UDim2.new(0, 20, 0, 20)
+SwitchPrefab.ZIndex = 2
+SwitchPrefab.Font = Enum.Font.SourceSans
+SwitchPrefab.Text = ""
+SwitchPrefab.TextColor3 = Color3.new(1,1,1)
+SwitchPrefab.TextSize = 14
+
+local SwitchRoundify = Instance.new("ImageLabel")
+SwitchRoundify.Name = "TextButton_Roundify_4px"
+SwitchRoundify.Parent = SwitchPrefab
+SwitchRoundify.BackgroundColor3 = Color3.new(1,1,1)
+SwitchRoundify.BackgroundTransparency = 1
+SwitchRoundify.Size = UDim2.new(1, 0, 1, 0)
+SwitchRoundify.Image = "rbxassetid://2851929490"
+SwitchRoundify.ImageColor3 = Color3.new(0.160784,0.290196,0.478431)
+SwitchRoundify.ImageTransparency = 0.5
+SwitchRoundify.ScaleType = Enum.ScaleType.Slice
+SwitchRoundify.SliceCenter = Rect.new(4,4,4,4)
+
+local SwitchTitle = Instance.new("TextLabel")
+SwitchTitle.Name = "Title"
+SwitchTitle.Parent = SwitchPrefab
+SwitchTitle.BackgroundColor3 = Color3.new(1,1,1)
+SwitchTitle.BackgroundTransparency = 1
+SwitchTitle.Position = UDim2.new(1.2, 0, 0, 0)
+SwitchTitle.Size = UDim2.new(0, 20, 0, 20)
+SwitchTitle.Font = Enum.Font.FredokaOne
+SwitchTitle.Text = "Switch"
+SwitchTitle.TextColor3 = Color3.new(0.784314,0.784314,0.784314)
+SwitchTitle.TextSize = 14
+SwitchTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+local ButtonPrefab = Instance.new("TextButton")
+ButtonPrefab.Name = "Button"
+ButtonPrefab.Parent = Prefabs
+ButtonPrefab.BackgroundColor3 = Color3.new(0.160784,0.290196,0.478431)
+ButtonPrefab.BackgroundTransparency = 1
+ButtonPrefab.BorderSizePixel = 0
+ButtonPrefab.Size = UDim2.new(0, 91, 0, 20)
+ButtonPrefab.ZIndex = 2
+ButtonPrefab.Font = Enum.Font.FredokaOne
+ButtonPrefab.TextColor3 = Color3.new(1,1,1)
+ButtonPrefab.TextSize = 14
+
+local ButtonRoundify = Instance.new("ImageLabel")
+ButtonRoundify.Name = "TextButton_Roundify_4px"
+ButtonRoundify.Parent = ButtonPrefab
+ButtonRoundify.BackgroundColor3 = Color3.new(1,1,1)
+ButtonRoundify.BackgroundTransparency = 1
+ButtonRoundify.Size = UDim2.new(1, 0, 1, 0)
+ButtonRoundify.Image = "rbxassetid://2851929490"
+ButtonRoundify.ImageColor3 = Color3.new(0.160784,0.290196,0.478431)
+ButtonRoundify.ScaleType = Enum.ScaleType.Slice
+ButtonRoundify.SliceCenter = Rect.new(4,4,4,4)
+
+local DropdownButtonPrefab = Instance.new("TextButton")
+DropdownButtonPrefab.Name = "DropdownButton"
+DropdownButtonPrefab.Parent = Prefabs
+DropdownButtonPrefab.BackgroundColor3 = Color3.new(0.129412,0.133333,0.141176)
+DropdownButtonPrefab.BorderSizePixel = 0
+DropdownButtonPrefab.Size = UDim2.new(1, 0, 0, 20)
+DropdownButtonPrefab.ZIndex = 3
+DropdownButtonPrefab.Font = Enum.Font.FredokaOne
+DropdownButtonPrefab.Text = "      Button"
+DropdownButtonPrefab.TextColor3 = Color3.new(0.784314,0.784314,0.784314)
+DropdownButtonPrefab.TextSize = 14
+DropdownButtonPrefab.TextXAlignment = Enum.TextXAlignment.Left
+
+local KeybindPrefab = Instance.new("ImageLabel")
+KeybindPrefab.Name = "Keybind"
+KeybindPrefab.Parent = Prefabs
+KeybindPrefab.BackgroundColor3 = Color3.new(1,1,1)
+KeybindPrefab.BackgroundTransparency = 1
+KeybindPrefab.Size = UDim2.new(0, 200, 0, 20)
+KeybindPrefab.Image = "rbxassetid://2851929490"
+KeybindPrefab.ImageColor3 = Color3.new(0.203922,0.207843,0.219608)
+KeybindPrefab.ScaleType = Enum.ScaleType.Slice
+KeybindPrefab.SliceCenter = Rect.new(4,4,4,4)
+
+local KeybindTitle = Instance.new("TextLabel")
+KeybindTitle.Name = "Title"
+KeybindTitle.Parent = KeybindPrefab
+KeybindTitle.BackgroundColor3 = Color3.new(1,1,1)
+KeybindTitle.BackgroundTransparency = 1
+KeybindTitle.Size = UDim2.new(0, 0, 1, 0)
+KeybindTitle.Font = Enum.Font.FredokaOne
+KeybindTitle.Text = "Keybind"
+KeybindTitle.TextColor3 = Color3.new(0.784314,0.784314,0.784314)
+KeybindTitle.TextSize = 14
+KeybindTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+local KeybindInput = Instance.new("TextButton")
+KeybindInput.Name = "Input"
+KeybindInput.Parent = KeybindPrefab
+KeybindInput.BackgroundColor3 = Color3.new(1,1,1)
+KeybindInput.BackgroundTransparency = 1
+KeybindInput.BorderSizePixel = 0
+KeybindInput.Position = UDim2.new(1, -85, 0, 2)
+KeybindInput.Size = UDim2.new(0, 80, 1, -4)
+KeybindInput.ZIndex = 2
+KeybindInput.Font = Enum.Font.FredokaOne
+KeybindInput.Text = "RShift"
+KeybindInput.TextColor3 = Color3.new(0.784314,0.784314,0.784314)
+KeybindInput.TextSize = 12
+KeybindInput.TextWrapped = true
+
+local KeybindRoundify = Instance.new("ImageLabel")
+KeybindRoundify.Name = "Input_Roundify_4px"
+KeybindRoundify.Parent = KeybindInput
+KeybindRoundify.BackgroundColor3 = Color3.new(1,1,1)
+KeybindRoundify.BackgroundTransparency = 1
+KeybindRoundify.Size = UDim2.new(1, 0, 1, 0)
+KeybindRoundify.Image = "rbxassetid://2851929490"
+KeybindRoundify.ImageColor3 = Color3.new(0.290196,0.294118,0.313726)
+KeybindRoundify.ScaleType = Enum.ScaleType.Slice
+KeybindRoundify.SliceCenter = Rect.new(4,4,4,4)
+
+local script = script or {}
+script.Parent = ScreenGui
+
+local connections = {}
+local binding = false
+local windowCounter = 0
+
+local function addConnection(conn)
+    table.insert(connections, conn)
+    return conn
+end
+
+local function cleanupConnections()
+    for _, conn in ipairs(connections) do
+        if conn.Connected then conn:Disconnect() end
+    end
+    connections = {}
+end
+
+addConnection(UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if input.KeyCode == (typeof(Config.toggle_key) == "EnumItem" and Config.toggle_key or Enum.KeyCode.RightShift) then
+        if script.Parent and not binding then
+            script.Parent.Enabled = not script.Parent.Enabled
+        end
+    end
+end))
+
+local function tweenObject(obj, properties, duration)
+    duration = duration or 0.1
+    if duration == 0 then
+        for prop, value in pairs(properties) do
+            obj[prop] = value
+        end
+        return
+    end
+    local tweenInfo = TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    local tween = TweenService:Create(obj, tweenInfo, properties)
+    tween:Play()
+    return tween
+end
+
+local function applyGradient(obj, colors, rotation)
+    local existing = obj:FindFirstChild("UIGradient")
+    if existing then existing:Destroy() end
+    if typeof(colors) == "Color3" then colors = {colors} end
+    if not colors or #colors == 0 then return end
+    if #colors == 1 then
+        if obj:IsA("ImageLabel") or obj:IsA("ImageButton") then
+            obj.ImageColor3 = colors[1]
+        else
+            obj.BackgroundColor3 = colors[1]
+        end
+        return
+    end
+    local gradient = Instance.new("UIGradient")
+    gradient.Parent = obj
+    gradient.Rotation = rotation or 0
+    local points = {}
+    if #colors == 2 then
+        points = {
+            ColorSequenceKeypoint.new(0, colors[1]),
+            ColorSequenceKeypoint.new(1, colors[2])
+        }
+    elseif #colors >= 3 then
+        points = {
+            ColorSequenceKeypoint.new(0, colors[1]),
+            ColorSequenceKeypoint.new(0.5, colors[2]),
+            ColorSequenceKeypoint.new(1, colors[3])
+        }
+    end
+    gradient.Color = ColorSequence.new(points)
+    if obj:IsA("ImageLabel") or obj:IsA("ImageButton") then
+        obj.ImageColor3 = Color3.new(1,1,1)
+    else
+        obj.BackgroundColor3 = Color3.new(1,1,1)
+    end
+end
+
+local function rgbToHsv(r, g, b)
+    r, g, b = r/255, g/255, b/255
+    local maxVal, minVal = math.max(r, g, b), math.min(r, g, b)
+    local h, s, v = 0, 0, maxVal
+    local diff = maxVal - minVal
+    s = maxVal == 0 and 0 or diff / maxVal
+    if maxVal == minVal then
+        h = 0
+    elseif maxVal == r then
+        h = (g - b) / diff + (g < b and 6 or 0)
+    elseif maxVal == g then
+        h = (b - r) / diff + 2
+    elseif maxVal == b then
+        h = (r - g) / diff + 4
+    end
+    h = h / 6
+    return h, s, v
+end
+
+local function safeIndex(obj, key)
+    local ok, result = pcall(function() return obj[tostring(key)] end)
+    return ok and result
+end
+
+local function getTextWidth(obj)
+    return obj.TextBounds.X + 15
+end
+
+local function getMousePosition()
+    return Vector2.new(UserInputService:GetMouseLocation().X + 1, UserInputService:GetMouseLocation().Y - 35)
+end
+
+local function rippleEffect(obj, x, y)
+    task.spawn(function()
+        obj.ClipsDescendants = true
+        local circle = CirclePrefab:Clone()
+        circle.Parent = obj
+        circle.ZIndex = 1000
+        local offsetX = x - circle.AbsolutePosition.X
+        local offsetY = y - circle.AbsolutePosition.Y
+        circle.Position = UDim2.new(0, offsetX, 0, offsetY)
+        local size = math.max(obj.AbsoluteSize.X, obj.AbsoluteSize.Y) * 1.5
+        circle:TweenSizeAndPosition(
+            UDim2.new(0, size, 0, size),
+            UDim2.new(0.5, -size/2, 0.5, -size/2),
+            Enum.EasingDirection.Out,
+            Enum.EasingStyle.Quad,
+            0.5,
+            false
+        )
+        tweenObject(circle, {ImageTransparency = 1}, 0.5)
+        task.wait(0.5)
+        circle:Destroy()
+    end)
+end
+
+local function formatWindows()
+    local layout = Prefabs:FindFirstChild("UIListLayout"):Clone()
+    layout.Parent = WindowsContainer
+    local positions = {}
+    for _, child in ipairs(WindowsContainer:GetChildren()) do
+        if not child:IsA("UIListLayout") then
+            positions[child] = child.AbsolutePosition
+        end
+    end
+    layout:Destroy()
+    for obj, pos in pairs(positions) do
+        obj.Position = UDim2.new(0, pos.X, 0, pos.Y)
+    end
+end
+
+local Library = {}
+Library.FormatWindows = formatWindows
+
+function Library:AddWindow(title, config)
+    windowCounter = windowCounter + 1
+    local isMinimized = false
+    title = tostring(title or "New Window")
+    config = typeof(config) == "table" and config or Config
+    config.tween_time = config.tween_time or 0.1
+    config.title_bar = config.title_bar or {Color3.fromRGB(41,74,122)}
+    if typeof(config.title_bar) == "Color3" then config.title_bar = {config.title_bar} end
+    config.title_bar_transparency = config.title_bar_transparency or 0
+    config.background = config.background or {Color3.new(0.08,0.09,0.1)}
+    if typeof(config.background) == "Color3" then config.background = {config.background} end
+    config.background_transparency = config.background_transparency or 0.1
+    if not config.main_color then config.main_color = config.title_bar[1] end
+
+    local function scaleMinSize(size)
+        local viewport = workspace.CurrentCamera.ViewportSize
+        local scale = 1
+        local w, h = viewport.X, viewport.Y
+        if w <= 768 then scale = 0.65
+        elseif w <= 1024 then scale = 0.8
+        elseif w <= 1920 then scale = 1.3
+        else scale = 1.6 end
+        local newX = math.min(size.X * scale, w * 1)
+        local newY = math.min(size.Y * scale, h * 0.8)
+        return Vector2.new(newX, newY)
+    end
+
+    config.min_size = scaleMinSize(config.min_size or Vector2.new(450,450))
+
+    local viewportSize = workspace.CurrentCamera.ViewportSize
+    workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+        local newSize = workspace.CurrentCamera.ViewportSize
+        if (newSize - viewportSize).Magnitude > 50 then
+            viewportSize = newSize
+            local min = scaleMinSize(Vector2.new(450,450))
+            if Window.AbsoluteSize.X < min.X or Window.AbsoluteSize.Y < min.Y then
+                Window.Size = UDim2.new(0, min.X, 0, min.Y)
+            end
+        end
+    end)
+
+    local Window = WindowPrefab:Clone()
+    Window.Parent = WindowsContainer
+    Window:FindFirstChild("Title").Text = title
+    Window.Size = UDim2.new(0, config.min_size.X, 0, config.min_size.Y)
+    Window.ZIndex = Window.ZIndex + windowCounter * 10
+
+    local Bar = Window:FindFirstChild("Bar")
+    local TitleLabel = Bar:FindFirstChild("Title")
+    local ToggleBtn = Bar:FindFirstChild("Toggle")
+    local BarBase = Bar:FindFirstChild("Base")
+    local BarTop = Bar:FindFirstChild("Top")
+    local TabSelection = Window:FindFirstChild("TabSelection")
+    local TabButtonsFrame = TabSelection:FindFirstChild("TabScrolling"):FindFirstChild("TabButtons")
+
+    local barHeight = 24
+    local padding = (barHeight - 18) / 2
+    Bar.Size = UDim2.new(1, 0, 0, barHeight)
+    Bar.Position = UDim2.new(0, 0, 0, 0)
+    if BarBase then BarBase:Destroy() end
+    if BarTop then BarTop:Destroy() end
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 5)
+    corner.Parent = Bar
+
+    if ToggleBtn then
+        ToggleBtn.Position = UDim2.new(0, 5, 0, padding)
+    end
+    if TitleLabel then
+        local leftOffset = 25
+        local rightOffset = 5
+        TitleLabel.Position = UDim2.new(0, leftOffset, 0, padding)
+        TitleLabel.Size = UDim2.new(1, -(leftOffset + rightOffset), 1, -padding * 2)
+        TitleLabel.TextXAlignment = Enum.TextXAlignment.Center
+    end
+
+    Bar.BackgroundTransparency = config.title_bar_transparency
+    applyGradient(Bar, config.title_bar, 0)
+
+    if TabSelection then
+        TabSelection.Size = UDim2.new(1, -30, 0, 22)
+        TabSelection.Position = UDim2.new(0, 15, 0, 28)
+        local tabCorner = Instance.new("UICorner")
+        tabCorner.CornerRadius = UDim.new(0, 6)
+        tabCorner.Parent = TabSelection
+        TabSelection.ImageTransparency = 0.4
+        applyGradient(TabSelection, config.title_bar, 45)
+
+        local tabScroller = TabSelection:FindFirstChild("TabScrolling")
+        if tabScroller then
+            local tabButtons = tabScroller:FindFirstChild("TabButtons")
+            if tabButtons then
+                local layout = tabButtons:FindFirstChild("UIListLayout")
+                if layout then
+                    layout.VerticalAlignment = Enum.VerticalAlignment.Center
+                    layout.Padding = UDim.new(0, 12)
+                end
+            end
+        end
+        local oldFrame = TabSelection:FindFirstChild("Frame")
+        if oldFrame then oldFrame:Destroy() end
+    end
+
+    Window.ImageTransparency = config.background_transparency
+    applyGradient(Window, config.background, 45)
+
+    local TabsFrame = Window:FindFirstChild("Tabs")
+    ToggleBtn.MouseButton1Click:Connect(function()
+        local visible = TabsFrame.Visible
+        if visible then
+            TabsFrame.Visible = false
+            tweenObject(Window, {Size = UDim2.new(0, Window.AbsoluteSize.X, 0, barHeight)}, config.tween_time)
+        else
+            TabsFrame.Visible = true
+            Window.Size = UDim2.new(0, Window.AbsoluteSize.X, 0, config.min_size.Y)
+        end
+    end)
+
+    local Resizer = Window:WaitForChild("Resizer")
+    local dragging = false
+
+    Resizer.MouseEnter:Connect(function()
+        Window.Draggable = false
+        if config.can_resize then
+        end
+        dragging = true
+    end)
+
+    Resizer.MouseLeave:Connect(function()
+        dragging = false
+        Window.Draggable = true
+    end)
+
+    local isResizing = false
+    local resizeConnection = nil
+
+    UserInputService.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            isResizing = true
+            if dragging and Resizer.Active and config.can_resize then
+                resizeConnection = RunService.Heartbeat:Connect(function()
+                    if not isResizing or not Resizer.Active then
+                        if resizeConnection then
+                            resizeConnection:Disconnect()
+                            resizeConnection = nil
+                        end
+                        return
+                    end
+                    local pos = getMousePosition()
+                    local newX = pos.X - Window.AbsolutePosition.X
+                    local newY = pos.Y - Window.AbsolutePosition.Y
+                    newX = math.max(config.min_size.X, newX)
+                    newY = math.max(config.min_size.Y, newY)
+                    Window.Size = UDim2.new(0, newX, 0, newY)
+                end)
+            end
+        end
+    end)
+
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            isResizing = false
+            if resizeConnection then
+                resizeConnection:Disconnect()
+                resizeConnection = nil
+            end
+        end
+    end)
+
+    local isCollapsed = true
+    local isAnimating = false
+    local savedHeight = Window.AbsoluteSize.Y
+
+    ToggleBtn.MouseButton1Click:Connect(function()
+        if isAnimating then return end
+        isAnimating = true
+        if isCollapsed then
+            TabsFrame.Visible = true
+            Resizer.Active = true
+            tweenObject(Window, {Size = UDim2.new(0, Window.AbsoluteSize.X, 0, savedHeight)}, config.tween_time)
+            if BarBase then BarBase.Transparency = config.title_bar_transparency end
+        else
+            savedHeight = Window.AbsoluteSize.Y
+            tweenObject(Window, {Size = UDim2.new(0, Window.AbsoluteSize.X, 0, barHeight)}, config.tween_time)
+            TabsFrame.Visible = false
+            Resizer.Active = false
+            if BarBase then BarBase.Transparency = 1 end
+        end
+        isCollapsed = not isCollapsed
+        task.delay(config.tween_time, function() isAnimating = false end)
+    end)
+
+    local TabsContainer = Window:FindFirstChild("Tabs")
+    local TabSelectionContainer = Window:FindFirstChild("TabSelection")
+    local TabScroller = TabSelectionContainer:FindFirstChild("TabScrolling")
+    local TabButtonsContainer = TabScroller:FindFirstChild("TabButtons")
+    local activeTab = nil
+    local heartbeatConnection = nil
+
+    local function updateTabButtonsSize()
+        local totalWidth = 0
+        local padding = TabButtonsContainer:FindFirstChildOfClass("UIListLayout").Padding.Offset or 0
+        for _, child in ipairs(TabButtonsContainer:GetChildren()) do
+            if child:IsA("TextButton") then
+                totalWidth = totalWidth + child.AbsoluteSize.X + padding
+            end
+        end
+        TabButtonsContainer.Size = UDim2.new(0, totalWidth, 1, 0)
+        if TabScroller then
+            TabScroller.CanvasSize = UDim2.new(0, totalWidth, 0, 0)
+        end
+    end
+
+    local function switchTab(tabButton)
+        if activeTab == tabButton then return end
+        if activeTab then
+            local outline = activeTab:FindFirstChild("TabOutline")
+            if outline then outline.Visible = false end
+            activeTab.TextColor3 = Color3.fromRGB(200,200,200)
+        end
+        for _, child in ipairs(TabsContainer:GetChildren()) do
+            if child:IsA("Frame") then
+                child.Visible = false
+            end
+        end
+        activeTab = tabButton
+        local outline = tabButton:FindFirstChild("TabOutline")
+        if outline then
+            outline.Visible = true
+            outline.BorderColor3 = config.main_color
+        end
+        tabButton.TextColor3 = Color3.new(1,1,1)
+
+        local tabContent = nil
+        for _, child in ipairs(TabsContainer:GetChildren()) do
+            if child:IsA("Frame") and child.Name == "TabContent_" .. tabButton.Text then
+                tabContent = child
+                break
+            end
+        end
+        if tabContent then
+            tabContent.Visible = true
+        end
+    end
+
+    local tabObjects = {}
+
+    function tabObjects:AddTab(tabName)
+        tabName = tostring(tabName or "New Tab")
+        TabSelectionContainer.Visible = true
+
+        local button = TabButtonPrefab:Clone()
+        button.Parent = TabButtonsContainer
+        button.Text = tabName
+        button.Size = UDim2.new(0, getTextWidth(button) + 20, 0, 18)
+        button.ZIndex = button.ZIndex + windowCounter * 10
+        button.BackgroundTransparency = 1
+
+        local roundify = button:GetChildren()[1]
+        roundify.ZIndex = button.ZIndex + windowCounter * 10
+        roundify.ImageTransparency = 1
+
+        local btnCorner = Instance.new("UICorner")
+        btnCorner.CornerRadius = UDim.new(0, 4)
+        btnCorner.Parent = button
+
+        button.TextColor3 = Color3.fromRGB(200,200,200)
+        button.TextSize = 13
+        button.Font = Enum.Font.FredokaOne
+
+        local stroke = Instance.new("UIStroke")
+        stroke.Color = Color3.new(0,0,0)
+        stroke.Thickness = 1.2
+        stroke.Transparency = 0.7
+        stroke.Parent = button
+
+        local outline = Instance.new("Frame")
+        outline.Name = "TabOutline"
+        outline.Size = UDim2.new(1, 0, 1, 0)
+        outline.BackgroundTransparency = 1
+        outline.BorderSizePixel = 2
+        outline.BorderColor3 = config.main_color
+        outline.ZIndex = button.ZIndex + 10
+        outline.Visible = false
+        local outlineCorner = Instance.new("UICorner")
+        outlineCorner.CornerRadius = UDim.new(0, 4)
+        outlineCorner.Parent = outline
+        outline.Parent = button
+
+        local content = TabContentPrefab:Clone()
+        content.Name = "TabContent_" .. tabName
+        content.Parent = TabsContainer
+        content.ZIndex = content.ZIndex + windowCounter * 10
+        content.Visible = false
+        content.ClipsDescendants = false
+        content.Size = UDim2.new(1, 0, 1, 0)
+        content.BackgroundTransparency = 1
+
+        local scroller = Instance.new("ScrollingFrame")
+        scroller.Name = "TabScroller"
+        scroller.Parent = content
+        scroller.Size = UDim2.new(1, 0, 1, 0)
+        scroller.BackgroundTransparency = 1
+        scroller.BorderSizePixel = 0
+        scroller.ScrollBarThickness = 4
+        scroller.CanvasSize = UDim2.new(0, 0, 0, 0)
+        scroller.ZIndex = content.ZIndex
+        scroller.ScrollBarImageColor3 = Color3.fromRGB(0,0,255)
+        scroller.ScrollBarImageTransparency = 0.4
+
+        local layout = content:FindFirstChildOfClass("UIListLayout")
+        if layout then
+            layout.Parent = scroller
+        end
+
+        local function updateCanvas()
+            local contentSize = layout.AbsoluteContentSize.Y
+            scroller.CanvasSize = UDim2.new(0, 0, 0, contentSize + 10)
+        end
+        layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateCanvas)
+        updateCanvas()
+
+        task.defer(updateTabButtonsSize)
+
+        local function createParticles(btn)
+            if btn ~= activeTab then return end
+            local size = btn.AbsoluteSize
+            for i = 1, 3 do
+                task.spawn(function()
+                    local particle = Instance.new("Frame")
+                    particle.Name = "SimpleParticle"
+                    particle.Size = UDim2.new(0, 1.5, 0, 1.5)
+                    particle.AnchorPoint = Vector2.new(0.5, 0.5)
+                    particle.BackgroundColor3 = Color3.fromRGB(255,255,255)
+                    particle.BorderSizePixel = 0
+                    particle.ZIndex = btn.ZIndex + 15
+                    local pCorner = Instance.new("UICorner")
+                    pCorner.CornerRadius = UDim.new(1, 0)
+                    pCorner.Parent = particle
+                    local dir = math.random(1,4)
+                    local sx, sy = 0, 0
+                    if dir == 1 then sx = math.random(5, size.X-5); sy = 1
+                    elseif dir == 2 then sx = size.X-1; sy = math.random(5, size.Y-5)
+                    elseif dir == 3 then sx = math.random(5, size.X-5); sy = size.Y-1
+                    else sx = 1; sy = math.random(5, size.Y-5) end
+                    particle.Position = UDim2.new(0, sx, 0, sy)
+                    particle.Parent = btn
+                    local cx, cy = size.X/2, size.Y/2
+                    local dx, dy = sx - cx, sy - cy
+                    local len = math.sqrt(dx*dx + dy*dy)
+                    dx, dy = dx/len, dy/len
+                    local ex = sx + dx * 6
+                    local ey = sy + dy * 6
+                    local tweenInfo = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+                    local tween = TweenService:Create(particle, tweenInfo, {
+                        Position = UDim2.new(0, ex, 0, ey),
+                        BackgroundTransparency = 1
+                    })
+                    tween:Play()
+                    task.wait(0.5)
+                    if particle and particle.Parent then particle:Destroy() end
+                end)
+            end
+        end
+
+        local function startParticleLoop()
+            if heartbeatConnection then heartbeatConnection:Disconnect() end
+            heartbeatConnection = RunService.Heartbeat:Connect(function()
+                if activeTab and activeTab.Parent then
+                    createParticles(activeTab)
+                    task.wait(0.2)
+                end
+            end)
+        end
+
+        local function selectTab()
+            if isMinimized then return end
+            switchTab(button)
+            startParticleLoop()
+        end
+
+        button.MouseButton1Click:Connect(selectTab)
+        button.MouseEnter:Connect(function()
+            if button ~= activeTab then
+                button.TextColor3 = Color3.fromRGB(230,230,230)
+            end
+        end)
+        button.MouseLeave:Connect(function()
+            if button ~= activeTab then
+                button.TextColor3 = Color3.fromRGB(200,200,200)
+            end
+        end)
+
+        button.AncestryChanged:Connect(function()
+            if not button.Parent then
+                if activeTab == button then
+                    activeTab = nil
+                    if heartbeatConnection then
+                        heartbeatConnection:Disconnect()
+                        heartbeatConnection = nil
+                    end
+                end
+            end
+        end)
+
+        if #TabButtonsContainer:GetChildren() == 2 then
+            selectTab()
+        end
+
+        local tabApi = {}
+
+        function tabApi:AddLabel(text)
+            text = tostring(text or "New Label")
+            local label = LabelPrefab:Clone()
+            local scroller = content:FindFirstChild("TabScroller")
+            label.Parent = scroller or content
+            label.Text = text
+            label.Size = UDim2.new(0, getTextWidth(label), 0, 20)
+            label.ZIndex = label.ZIndex + windowCounter * 10
+            return label
+        end
+
+        function tabApi:AddButton(text, callback)
+            text = tostring(text or "New Button")
+            callback = typeof(callback) == "function" and callback or function() end
+            local btn = ButtonPrefab:Clone()
+            local scroller = content:FindFirstChild("TabScroller")
+            btn.Parent = scroller or content
+            btn.Text = text
+            btn.Size = UDim2.new(0, getTextWidth(btn), 0, 20)
+            btn.ZIndex = btn.ZIndex + windowCounter * 10
+            local roundify = btn:GetChildren()[1]
+            roundify.ZIndex = roundify.ZIndex + windowCounter * 10
+            roundify.ImageTransparency = config.title_bar_transparency or 0
+            applyGradient(roundify, config.title_bar, 0)
+            btn.TextColor3 = Color3.new(1,1,1)
+            btn.MouseButton1Click:Connect(function()
+                rippleEffect(btn, Mouse.X, Mouse.Y)
+                pcall(callback)
+            end)
+            return btn
+        end
+
+        function tabApi:AddSwitch(text, callback)
+            local api = {}
+            text = tostring(text or "New Switch")
+            callback = typeof(callback) == "function" and callback or function() end
+            local sw = SwitchPrefab:Clone()
+            local scroller = content:FindFirstChild("TabScroller")
+            sw.Parent = scroller or content
+            sw:FindFirstChild("Title").Text = text
+            sw:FindFirstChild("Title").ZIndex = sw:FindFirstChild("Title").ZIndex + windowCounter * 10
+            sw.ZIndex = sw.ZIndex + windowCounter * 10
+            local roundify = sw:GetChildren()[1]
+            roundify.ZIndex = roundify.ZIndex + windowCounter * 10
+            roundify.ImageTransparency = config.title_bar_transparency or 0
+            applyGradient(roundify, config.title_bar, 0)
+            local state = false
+            sw.MouseButton1Click:Connect(function()
+                state = not state
+                sw.Text = state and utf8.char(10003) or ""
+                pcall(callback, state)
+            end)
+            function api:Set(value)
+                state = typeof(value) == "boolean" and value or false
+                sw.Text = state and utf8.char(10003) or ""
+                pcall(callback, state)
+            end
+            return api, sw
+        end
+
+        function tabApi:AddTextBox(placeholder, callback, options)
+            placeholder = tostring(placeholder or "New TextBox")
+            callback = typeof(callback) == "function" and callback or function() end
+            options = typeof(options) == "table" and options or {clear = false}
+            options.clear = options.clear == true
+            local box = TextBoxPrefab:Clone()
+            box.Size = UDim2.new(0.5, -5, 0, 20)
+            local scroller = content:FindFirstChild("TabScroller")
+            box.Parent = scroller or content
+            box.PlaceholderText = placeholder
+            box.ZIndex = box.ZIndex + windowCounter * 10
+            local roundify = box:GetChildren()[1]
+            roundify.ZIndex = roundify.ZIndex + windowCounter * 10
+            roundify.ImageTransparency = config.title_bar_transparency or 0
+            applyGradient(roundify, config.title_bar, 0)
+            box.TextColor3 = Color3.new(1,1,1)
+            box.PlaceholderColor3 = Color3.fromRGB(200,200,200)
+            box.FocusLost:Connect(function(enterPressed)
+                if enterPressed and #box.Text > 0 then
+                    pcall(callback, box.Text)
+                    if options.clear then box.Text = "" end
+                end
+            end)
+            return box
+        end
+
+        function tabApi:AddSlider(text, callback, options)
+            local api = {}
+            text = tostring(text or "New Slider")
+            callback = typeof(callback) == "function" and callback or function() end
+            options = typeof(options) == "table" and options or {}
+            options.min = options.min or 0
+            options.max = options.max or 100
+            options.readonly = options.readonly or false
+
+            local slider = SliderPrefab:Clone()
+            local scroller = content:FindFirstChild("TabScroller")
+            slider.Parent = scroller or content
+            slider.ZIndex = slider.ZIndex + windowCounter * 10
+            local title = slider:FindFirstChild("Title")
+            local indicator = slider:FindFirstChild("Indicator")
+            local valueLabel = slider:FindFirstChild("Value")
+            title.ZIndex = title.ZIndex + windowCounter * 10
+            indicator.ZIndex = indicator.ZIndex + windowCounter * 10
+            valueLabel.ZIndex = valueLabel.ZIndex + windowCounter * 10
+            title.Text = text
+
+            local isHovering = false
+            slider.MouseEnter:Connect(function()
+                isHovering = true
+                Window.Draggable = false
+            end)
+            slider.MouseLeave:Connect(function()
+                isHovering = false
+                Window.Draggable = true
+            end)
+
+            local isDragging = false
+            local sliderConnection = nil
+            UserInputService.InputBegan:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                    isDragging = true
+                    if isHovering and not options.readonly then
+                        sliderConnection = RunService.Heartbeat:Connect(function()
+                            if not isDragging or isMinimized then
+                                if sliderConnection then
+                                    sliderConnection:Disconnect()
+                                    sliderConnection = nil
+                                end
+                                return
+                            end
+                            local pos = getMousePosition()
+                            local frac = math.clamp((pos.X - slider.AbsolutePosition.X) / slider.AbsoluteSize.X, 0, 1)
+                            indicator.Size = UDim2.new(frac, 0, 0, 20)
+                            local percent = math.floor(frac * 100)
+                            local range = options.max - options.min
+                            local value = math.floor(range / 100 * percent + options.min)
+                            valueLabel.Text = tostring(value)
+                            pcall(callback, value)
+                        end)
+                    end
+                end
+            end)
+
+            UserInputService.InputEnded:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                    isDragging = false
+                    if sliderConnection then
+                        sliderConnection:Disconnect()
+                        sliderConnection = nil
+                    end
+                end
+            end)
+
+            function api:Set(value)
+                value = tonumber(value) or 0
+                value = math.clamp(value, 0, 100) / 100
+                indicator.Size = UDim2.new(value, 0, 0, 20)
+                local percent = math.floor(value * 100)
+                local range = options.max - options.min
+                local val = math.floor(range / 100 * percent + options.min)
+                valueLabel.Text = tostring(val)
+                pcall(callback, val)
+            end
+
+            api:Set(options.min)
+            return api, slider
+        end
+
+        function tabApi:AddKeybind(text, callback, options)
+            local api = {}
+            text = tostring(text or "New Keybind")
+            callback = typeof(callback) == "function" and callback or function() end
+            options = typeof(options) == "table" and options or {}
+            options.standard = options.standard or Enum.KeyCode.RightShift
+
+            local keybind = KeybindPrefab:Clone()
+            local inputBtn = keybind:FindFirstChild("Input")
+            local title = keybind:FindFirstChild("Title")
+            keybind.ZIndex = keybind.ZIndex + windowCounter * 10
+            inputBtn.ZIndex = inputBtn.ZIndex + windowCounter * 10
+            inputBtn:GetChildren()[1].ZIndex = inputBtn:GetChildren()[1].ZIndex + windowCounter * 10
+            title.ZIndex = title.ZIndex + windowCounter * 10
+            local scroller = content:FindFirstChild("TabScroller")
+            keybind.Parent = scroller or content
+            title.Text = "  " .. text
+            keybind.Size = UDim2.new(0, getTextWidth(title) + 80, 0, 20)
+
+            local keyNames = {
+                RightControl = "RightCtrl",
+                LeftControl = "LeftCtrl",
+                LeftShift = "LShift",
+                RightShift = "RShift",
+                MouseButton1 = "Mouse1",
+                MouseButton2 = "Mouse2",
+            }
+            local currentKey = options.standard
+
+            function api:SetKeybind(key)
+                local display = keyNames[key.Name] or key.Name
+                inputBtn.Text = display
+                currentKey = key
+            end
+
+            UserInputService.InputBegan:Connect(function(input, gameProcessed)
+                if binding then
+                    task.defer(function() binding = false end)
+                    return
+                end
+                if input.KeyCode == currentKey and not gameProcessed then
+                    pcall(callback, currentKey)
+                end
+            end)
+
+            api:SetKeybind(options.standard)
+
+            inputBtn.MouseButton1Click:Connect(function()
+                if binding then return end
+                inputBtn.Text = "..."
+                binding = true
+                local input = UserInputService.InputBegan:Wait()
+                api:SetKeybind(input.KeyCode)
+            end)
+
+            return api, keybind
+        end
+
+        function tabApi:AddDropdown(text, callback)
+            local api = {}
+            text = tostring(text or "New Dropdown")
+            callback = typeof(callback) == "function" and callback or function() end
+
+            local dropdown = DropdownPrefab:Clone()
+            local box = dropdown:FindFirstChild("Box")
+            local objects = box:FindFirstChild("Objects")
+            local indicator = dropdown:FindFirstChild("Indicator")
+            dropdown.ZIndex = dropdown.ZIndex + windowCounter * 10
+            box.ZIndex = box.ZIndex + windowCounter * 10
+            objects.ZIndex = objects.ZIndex + windowCounter * 10
+            indicator.ZIndex = indicator.ZIndex + windowCounter * 10
+            dropdown.Size = UDim2.new(0.5, -5, 0, 20)
+            local roundify = dropdown:GetChildren()[3]
+            roundify.ZIndex = roundify.ZIndex + windowCounter * 10
+            roundify.ImageTransparency = config.title_bar_transparency or 0
+            applyGradient(roundify, config.title_bar, 0)
+            box.ImageTransparency = config.background_transparency or 0.1
+            applyGradient(box, config.background, 0)
+
+            local boxCorner = Instance.new("UICorner")
+            boxCorner.CornerRadius = UDim.new(0, 6)
+            boxCorner.Parent = box
+
+            objects.BackgroundTransparency = 1
+            objects.Position = UDim2.new(0, 0, 0, 0)
+            objects.Size = UDim2.new(1, 0, 1, 0)
+
+            local scroller = content:FindFirstChild("TabScroller")
+            dropdown.Parent = scroller or content
+            dropdown.Text = "      " .. text
+            box.Size = UDim2.new(1, 0, 0, 0)
+            box.Position = UDim2.new(0, 0, 0, 25)
+            dropdown.TextColor3 = Color3.new(1,1,1)
+
+            local isOpen = false
+            local isAbove = false
+
+            dropdown.MouseButton1Click:Connect(function()
+                isOpen = not isOpen
+                local maxHeight = math.min((#objects:GetChildren() - 1) * 20, 200)
+                if #objects:GetChildren() - 1 >= 10 then
+                    objects.CanvasSize = UDim2.new(0, 0, (#objects:GetChildren() - 1) * 0.1, 0)
+                end
+                if isOpen then
+                    if isMinimized then return end
+                    isMinimized = true
+                    local dropPos = dropdown.AbsolutePosition.Y
+                    local dropHeight = dropdown.AbsoluteSize.Y
+                    local windowBottom = Window.AbsolutePosition.Y + Window.AbsoluteSize.Y
+                    local spaceBelow = windowBottom - (dropPos + dropHeight)
+                    if spaceBelow < maxHeight then
+                        isAbove = true
+                        box.Position = UDim2.new(0, 0, 0, -maxHeight - 5)
+                        box.Size = UDim2.new(1, 0, 0, 0)
+                        local tweenInfo = TweenInfo.new(config.tween_time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+                        local tween = TweenService:Create(box, tweenInfo, {
+                            Size = UDim2.new(1, 0, 0, maxHeight),
+                            Position = UDim2.new(0, 0, 0, -maxHeight - 5)
+                        })
+                        tween:Play()
+                        tweenObject(indicator, {Rotation = -90}, config.tween_time)
+                    else
+                        isAbove = false
+                        box.Position = UDim2.new(0, 0, 0, 25)
+                        box.Size = UDim2.new(1, 0, 0, 0)
+                        tweenObject(box, {Size = UDim2.new(1, 0, 0, maxHeight)}, config.tween_time)
+                        tweenObject(indicator, {Rotation = 90}, config.tween_time)
+                    end
+                else
+                    isMinimized = false
+                    if isAbove then
+                        local tweenInfo = TweenInfo.new(config.tween_time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+                        local tween = TweenService:Create(box, tweenInfo, {
+                            Size = UDim2.new(1, 0, 0, 0),
+                            Position = UDim2.new(0, 0, 0, -5)
+                        })
+                        tween:Play()
+                        tween.Completed:Connect(function()
+                            box.Position = UDim2.new(0, 0, 0, 25)
+                        end)
+                    else
+                        tweenObject(box, {Size = UDim2.new(1, 0, 0, 0)}, config.tween_time)
+                    end
+                    tweenObject(indicator, {Rotation = -90}, config.tween_time)
+                end
+            end)
+
+            function api:Add(item)
+                local objApi = {}
+                item = tostring(item or "New Object")
+                local btn = DropdownButtonPrefab:Clone()
+                btn.Parent = objects
+                btn.Text = "      " .. item
+                btn.ZIndex = btn.ZIndex + windowCounter * 10 + 5
+                btn.BackgroundTransparency = 1
+                btn.TextColor3 = Color3.new(1,1,1)
+                btn.BorderSizePixel = 0
+                btn.TextXAlignment = Enum.TextXAlignment.Left
+
+                local corner = btn:FindFirstChildOfClass("UICorner")
+                if corner then corner:Destroy() end
+                local stroke = Instance.new("UIStroke")
+                stroke.Color = Color3.new(0,0,0)
+                stroke.Thickness = 1
+                stroke.Transparency = 0.3
+                stroke.Parent = btn
+
+                btn.MouseEnter:Connect(function()
+                    btn.BackgroundTransparency = 0.8
+                    btn.BackgroundColor3 = config.main_color
+                end)
+                btn.MouseLeave:Connect(function()
+                    btn.BackgroundTransparency = 1
+                end)
+
+                if isOpen then
+                    local maxHeight = math.min((#objects:GetChildren() - 1) * 20, 200)
+                    if #objects:GetChildren() - 1 >= 10 then
+                        objects.CanvasSize = UDim2.new(0, 0, (#objects:GetChildren() - 1) * 0.1, 0)
+                    end
+                    if isAbove then
+                        local tweenInfo = TweenInfo.new(config.tween_time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+                        local tween = TweenService:Create(box, tweenInfo, {
+                            Size = UDim2.new(1, 0, 0, maxHeight),
+                            Position = UDim2.new(0, 0, 0, -maxHeight - 5)
+                        })
+                        tween:Play()
+                    else
+                        tweenObject(box, {Size = UDim2.new(1, 0, 0, maxHeight)}, config.tween_time)
+                    end
+                end
+
+                btn.MouseButton1Click:Connect(function()
+                    if isMinimized then
+                        dropdown.Text = "      [ " .. item .. " ]"
+                        isMinimized = false
+                        isOpen = false
+                        if isAbove then
+                            local tweenInfo = TweenInfo.new(config.tween_time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+                            local tween = TweenService:Create(box, tweenInfo, {
+                                Size = UDim2.new(1, 0, 0, 0),
+                                Position = UDim2.new(0, 0, 0, -5)
+                            })
+                            tween:Play()
+                            tween.Completed:Connect(function()
+                                box.Position = UDim2.new(0, 0, 0, 25)
+                            end)
+                        else
+                            tweenObject(box, {Size = UDim2.new(1, 0, 0, 0)}, config.tween_time)
+                        end
+                        tweenObject(indicator, {Rotation = -90}, config.tween_time)
+                        pcall(callback, item)
+                    end
+                end)
+
+                function objApi:Remove()
+                    btn:Destroy()
+                end
+                return btn, objApi
+            end
+
+            function api:Remove(item)
+                local target = objects:FindFirstChild(item)
+                if target then target:Destroy() end
+            end
+
+            return api, dropdown
+        end
+
+        function tabApi:AddColorPicker(callback)
+            local api = {}
+            callback = typeof(callback) == "function" and callback or function() end
+
+            local picker = ColorPickerPrefab:Clone()
+            local scroller = content:FindFirstChild("TabScroller")
+            picker.Parent = scroller or content
+            picker.ZIndex = picker.ZIndex + windowCounter * 10
+
+            local palette = picker:FindFirstChild("Palette")
+            local sample = picker:FindFirstChild("Sample")
+            local saturation = picker:FindFirstChild("Saturation")
+            palette.ZIndex = palette.ZIndex + windowCounter * 10
+            sample.ZIndex = sample.ZIndex + windowCounter * 10
+            saturation.ZIndex = saturation.ZIndex + windowCounter * 10
+
+            local hue, sat, val = 0, 1, 1
+
+            local function updateColor()
+                local color = Color3.fromHSV(hue, sat, val)
+                sample.ImageColor3 = color
+                saturation.ImageColor3 = Color3.fromHSV(hue, 1, 1)
+                pcall(callback, color)
+            end
+
+            local color = Color3.fromHSV(hue, sat, val)
+            sample.ImageColor3 = color
+            saturation.ImageColor3 = Color3.fromHSV(hue, 1, 1)
+
+            local isPaletteHover = false
+            local isSaturationHover = false
+
+            palette.MouseEnter:Connect(function()
+                Window.Draggable = false
+                isPaletteHover = true
+            end)
+            palette.MouseLeave:Connect(function()
+                Window.Draggable = true
+                isPaletteHover = false
+            end)
+
+            saturation.MouseEnter:Connect(function()
+                Window.Draggable = false
+                isSaturationHover = true
+            end)
+            saturation.MouseLeave:Connect(function()
+                Window.Draggable = true
+                isSaturationHover = false
+            end)
+
+            local paletteIndicator = palette:FindFirstChild("Indicator")
+            local satIndicator = saturation:FindFirstChild("Indicator")
+            paletteIndicator.ZIndex = paletteIndicator.ZIndex + windowCounter * 10
+            satIndicator.ZIndex = satIndicator.ZIndex + windowCounter * 10
+
+            local isDraggingColor = false
+            local colorConnection = nil
+
+            UserInputService.InputBegan:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                    isDraggingColor = true
+                    colorConnection = RunService.Heartbeat:Connect(function()
+                        if not isDraggingColor or isMinimized then
+                            if colorConnection then
+                                colorConnection:Disconnect()
+                                colorConnection = nil
+                            end
+                            return
+                        end
+                        if isPaletteHover then
+                            local pos = getMousePosition()
+                            local fx = math.clamp((pos.X - palette.AbsolutePosition.X) / palette.AbsoluteSize.X, 0, 1)
+                            local fy = math.clamp((pos.Y - palette.AbsolutePosition.Y) / palette.AbsoluteSize.Y, 0, 1)
+                            hue = fx
+                            sat = 1 - fy
+                            paletteIndicator.Position = UDim2.new(fx, -paletteIndicator.AbsoluteSize.X/2, fy, -paletteIndicator.AbsoluteSize.Y/2)
+                            updateColor()
+                        elseif isSaturationHover then
+                            local pos = getMousePosition()
+                            local fy = math.clamp((pos.Y - saturation.AbsolutePosition.Y) / saturation.AbsoluteSize.Y, 0, 1)
+                            val = 1 - fy
+                            satIndicator.Position = UDim2.new(0, 0, fy, 0)
+                            updateColor()
+                        end
+                    end)
+                end
+            end)
+
+            UserInputService.InputEnded:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                    isDraggingColor = false
+                    if colorConnection then
+                        colorConnection:Disconnect()
+                        colorConnection = nil
+                    end
+                end
+            end)
+
+            function api:Set(color)
+                color = typeof(color) == "Color3" and color or Color3.new(1,1,1)
+                local r, g, b = color.r * 255, color.g * 255, color.b * 255
+                local h, s, v = rgbToHsv(r, g, b)
+                sample.ImageColor3 = color
+                saturation.ImageColor3 = Color3.fromHSV(h, 1, 1)
+                pcall(callback, color)
+            end
+
+            return api, picker
+        end
+
+        function tabApi:AddHorizontalAlignment()
+            local api = {}
+            local frame = HorizontalAlignmentPrefab:Clone()
+            local scroller = content:FindFirstChild("TabScroller")
+            frame.Parent = scroller or content
+
+            function api:AddButton(...)
+                local results = {tabApi:AddButton(...)}
+                local btn = results[#results]
+                btn.Parent = frame
+                return table.unpack(results)
+            end
+
+            return api, frame
+        end
+
+        function tabApi:AddFolder(text)
+            local api = {}
+            text = tostring(text or "New Folder")
+
+            local folder = FolderPrefab:Clone()
+            local btn = folder:FindFirstChild("Button")
+            local objects = folder:FindFirstChild("Objects")
+            local toggle = btn:FindFirstChild("Toggle")
+            folder.ZIndex = folder.ZIndex + windowCounter * 10
+            btn.ZIndex = btn.ZIndex + windowCounter * 10
+            objects.ZIndex = objects.ZIndex + windowCounter * 10
+            toggle.ZIndex = toggle.ZIndex + windowCounter * 10
+            btn:GetChildren()[1].ZIndex = btn:GetChildren()[1].ZIndex + windowCounter * 10
+
+            local scroller = content:FindFirstChild("TabScroller")
+            folder.Parent = scroller or content
+            btn.Text = "      " .. text
+            local roundify = btn:GetChildren()[1]
+            roundify.ImageColor3 = config.main_color
+
+            local function getFolderHeight()
+                local height = 25
+                for _, child in ipairs(objects:GetChildren()) do
+                    if not child:IsA("UIListLayout") then
+                        height = height + child.AbsoluteSize.Y + 5
+                    end
+                end
+                return height
+            end
+
+            local isOpen = false
+            local sizeConnection = nil
+
+            btn.MouseButton1Click:Connect(function()
+                isOpen = not isOpen
+                if isOpen then
+                    tweenObject(toggle, {Rotation = 90}, config.tween_time)
+                    objects.Visible = true
+                    if sizeConnection then sizeConnection:Disconnect() end
+                    sizeConnection = RunService.Heartbeat:Connect(function()
+                        if isOpen then
+                            folder.Size = UDim2.new(1, 0, 0, getFolderHeight())
+                        else
+                            if sizeConnection then
+                                sizeConnection:Disconnect()
+                                sizeConnection = nil
+                            end
+                        end
+                    end)
+                else
+                    tweenObject(toggle, {Rotation = 0}, config.tween_time)
+                    objects.Visible = false
+                    folder.Size = UDim2.new(1, 0, 0, 20)
+                    if sizeConnection then
+                        sizeConnection:Disconnect()
+                        sizeConnection = nil
+                    end
+                end
+            end)
+
+            for methodName, method in pairs(tabApi) do
+                api[methodName] = function(...)
+                    local results = {method(...)}
+                    local obj = results[#results]
+                    obj.Parent = objects
+                    return table.unpack(results)
+                end
+            end
+
+            return api, folder
+        end
+
+        function tabApi:Show()
+            selectTab()
+        end
+
+        return tabApi, content
+    end
+
+    for _, descendant in ipairs(Window:GetDescendants()) do
+        if safeIndex(descendant, "ZIndex") then
+            descendant.ZIndex = descendant.ZIndex + windowCounter * 10
+        end
+    end
+
+    return tabObjects, Window
+end
+
+script.AncestryChanged:Connect(function()
+    if not script.Parent then
+        cleanupConnections()
+    end
+end)
+
+return Library
